@@ -1,0 +1,21 @@
+
+# The Cache Files.
+__pycache__/
+*.py[cod]
+*.pyo
+
+
+# The Output And Input Files.
+*.json
+*.pptx
+
+
+# The Environments Files.
+.env
+.venv/
+venv/
+
+
+# The Editor Files.
+.vscode/
+.idea/
