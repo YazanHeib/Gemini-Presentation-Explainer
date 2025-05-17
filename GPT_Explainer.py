@@ -73,10 +73,14 @@ class gptExplainer:
                 # Set Up The The Api Key.
                 genai.configure(api_key=self.__api_key)
                 loop = asyncio.get_event_loop()
+                
+                # Geting The Prompt Of The Slide To Send It To Chat GPt.
+                prompt = self.get_chat_propmt(slide_text)
+                
 
                 # Run The Gemini Request. 
                 response = await asyncio.wait_for(
-                    loop.run_in_executor(None, lambda: self.call_gemini_get_response(slide_text, gpt_model)),
+                    loop.run_in_executor(None, lambda: self.call_gemini_get_response(prompt, gpt_model)),
                     timeout=time_out
                 )
 
@@ -84,7 +88,7 @@ class gptExplainer:
 
             # Exception Un Case Of Failure, Ands Reurn An Error Message.      
             except Exception as ex:
-                print(f"[DEBUG] Slide {slide_index + 1} failed:", ex)
+                #print(f"[DEBUG] Slide {slide_index + 1} failed:", ex)
                 return f'Error : Slide {slide_index + 1} Can\'t Be Procced'
 
     
