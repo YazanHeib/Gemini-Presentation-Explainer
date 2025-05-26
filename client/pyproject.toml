@@ -1,0 +1,12 @@
+[project]
+name = "gpt-explainer-client"
+version = "0.1.0"
+description = "Python client for GPT Explainer Web API"
+authors = [{name = "Yazan Heib", email = "yazan.heib01@gmail.com"}]
+dependencies = [
+    "requests"
+]
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"

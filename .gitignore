@@ -19,3 +19,6 @@ venv/
 # The Editor Files.
 .vscode/
 .idea/
+
+# Log files and folders
+logs/
