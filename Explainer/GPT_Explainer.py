@@ -12,8 +12,8 @@ class gptExplainer:
 
     def __init__(self, api_key, file_name):
         """
-        Constructor That Gets A Gemini Api Key, And Initillize It, And Initillize A Semphore To Allow 3 Request We Can Send in 1 Minute.
-        Also Will Initillize Empty Dictiornty To Save The Output, To Write In 'JSON' Format, And List To Save The Gemini Comments.
+        Constructor That Gets A Gemini Api Key, And Initialize It, And Initialize A Semaphore To Allow 3 Request We Can Send in 1 Minute.
+        Also, Will Initialize Empty Dictionary To Save The Output, To Write In 'JSON' Format, And List To Save The Gemini Comments.
         """
         self.__api_key = api_key
         self.__file_name = file_name
@@ -24,14 +24,14 @@ class gptExplainer:
     
     def write_output_to_json(self, file_name, output):
         """
-        This Method Will Receives File Name, And The The Slide Explanation In 'JSON' Format.
-        First Will Will Open The File, And Write It To The Output File In Json Format, And Close The File.
+        This Method Will Receives File Name, And The Slide Explanation In 'JSON' Format.
+        First Will Open The File, And Write It To The Output File In Json Format, And Close The File.
         """
 
         try:
             with open(file_name, "w") as output_json_file:
 
-                # Write The Output With 'dump()' Method, 'dump()' Will Will Conversions The Dictiory To Json String.
+                # Write The Output With 'dump()' Method, 'dump()' Will Will Conversions The Dictionary To Json String.
                 json.dump(output, output_json_file, indent=5)
 
         except:
@@ -61,22 +61,21 @@ class gptExplainer:
     async def get_pgt_slide_explain(self, slide_text, slide_index, gpt_model, time_out):
         """
         This Method Will Receives A Slide Text And His Index, And The Limit 
-        Time GeminiT Requests Will Be Send Simultaneously, And Return The Explanation Of This Slide.
+        Time GeminiT Requests Will Be Sent Simultaneously, And Return The Explanation Of This Slide.
         """
 
-        # Limit The Gemini Requests Will Be Send Simultaneously To 3.
+        # Limit The Gemini Requests Will Be Sent Simultaneously To 3.
         async with self.__semaphore:
 
             try:
-                # Limit The Time Of 3 Gemini Requests Will Be Send Simultaneously To One Minute.
+                # Limit The Time Of 3 Gemini Requests Will Be sent Simultaneously To One Minute.
 
-                # Set Up The The Api Key.
+                # Set Up The Api Key.
                 genai.configure(api_key=self.__api_key)
                 loop = asyncio.get_event_loop()
-                
-                # Geting The Prompt Of The Slide To Send It To Chat GPt.
+
+                # Getting The Prompt Of The Slide To Send It To Gemini.
                 prompt = self.get_chat_propmt(slide_text)
-                
 
                 # Run The Gemini Request. 
                 response = await asyncio.wait_for(
@@ -86,10 +85,10 @@ class gptExplainer:
 
                 return response
 
-            # Exception Un Case Of Failure, Ands Reurn An Error Message.      
+            # Exception Un Case Of Failure, Ands Return An Error Message.      
             except Exception as ex:
-                #print(f"[DEBUG] Slide {slide_index + 1} failed:", ex)
-                return f'Error : Slide {slide_index + 1} Can\'t Be Procced'
+                # print(f"[DEBUG] Slide {slide_index + 1} failed:", ex)
+                return f'Error : Slide {slide_index + 1} Can\'t Be Processed'
 
     
     def get_all_slide_respones(self, presentation_slides):
@@ -100,7 +99,7 @@ class gptExplainer:
 
         # For Each Slide Text In The Presentation.
         for i, slide in enumerate(presentation_slides):
-            # Send Each Slide To 'get_gpt_slide_explain' To Fet Explaintion About, And Save The Explaintion To list.
+            # Send Each Slide To 'get_gpt_slide_explain' To Fet Explanation About, And Save The Explanation To list.
             task = self.get_pgt_slide_explain(slide, i, "gemini-2.0-flash", 60)
             self.__presentation_explanation.append(task)
 
@@ -114,11 +113,11 @@ class gptExplainer:
         # Send All The Presentation Slides To Get Explanation For Each Slide.
         self.get_all_slide_respones(presentation_slides)
 
-        # Run All The Concurrent Aynchronous Tasks, And Return The Results.
+        # Run All The Concurrent Asynchronous Tasks, And Return The Results.
         final_result = await asyncio.gather(*self.__presentation_explanation)
 
         for i, explanation in enumerate(final_result):
-            # Save The Slide Explanation In The Dictniory.
+            # Save The Slide Explanation In The Dictionary.
             self.__outpur_dict[f'Slide Number: {i + 1}'] = {"Gemini Explanation: ": explanation}
 
             # Write The Final Output To Json File.

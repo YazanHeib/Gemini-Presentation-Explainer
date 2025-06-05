@@ -6,15 +6,15 @@ import re
 class PresentationHandler:
     """
     At This Class Will Receives A '.pptx' Presentation, And Handles The Processing Of The Presentation. 
-    Check If It Exist, Extract All The Text Inside From Each Slide, And Reutrun The Final File Name.
+    Check If It Exists, Extract All The Text Inside From Each Slide, And Return The Final File Name.
     """
 
     def __init__(self, pptx_path):
         """
-        Constructor That Gets A '.pptx' Presentation Path, checks If Has A '.pptx' Extension, And Initillize It.
+        Constructor That Gets A '.pptx' Presentation Path, checks If it Has A '.pptx' Extension, And Initialize It.
         """
 
-        # Check If The Presentation Ends With '.pptx', And Throw Exiption.
+        # Check If The Presentation Ends With '.pptx', And Throw Exception.
         if not pptx_path.lower().endswith(".pptx"):
             raise ValueError("Error : Only \'.pptx\' Presentation Is Supported.")
 
@@ -37,11 +37,11 @@ class PresentationHandler:
     def check_pptx_Exist(self):
         """
         At This Method Will Receives A Path Of '.pptx' Presentation, And Will Check If It's Exist.
-        Otherwise Will Print An Error Message And Return.
+        Otherwise, Will Print An Error Message And Return.
         """
 
         if not os.path.exists(self.__pptx_path):
-            print(f'Error : Presentation {self.__pptx_path} Not Found, Plaese Check The Path And Try Again.')
+            print(f'Error : Presentation {self.__pptx_path} Not Found, Please Check The Path And Try Again.')
             return
 
     
@@ -72,7 +72,7 @@ class PresentationHandler:
         slides_text = []
 
         for slide in presentation_slides.slides:
-            
+
             full_slide_text = ""
 
             for shape in slide.shapes:
@@ -81,7 +81,7 @@ class PresentationHandler:
                     # Get All The Text Of Single Slide At The Text Shape.
                     full_slide_text += shape.text.strip() + " "
 
-            # Delte Unnecessary Profits And Add It To The Slides Text Array.    
+            # Delete Unnecessary Profits And Add It To The Slides Text Array.    
             cleand_slide_text = re.sub(r'\s+', ' ', full_slide_text.strip())
             slides_text.append(cleand_slide_text)
 

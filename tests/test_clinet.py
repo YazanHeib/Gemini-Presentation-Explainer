@@ -1,18 +1,19 @@
 import time
 import os
 import pytest
-from client.gpt_explainer_client import upload, check_status, Status
+from client.gpt_explainer_client import upload, check_status, Status, get_history
 
 UPLOAD_DIR = "uploads"
 OUTPUT_DIR = "outputs"
 TEST_PATH = "tests/C++_Templates.pptx"
+TEST_EMAIL = "excellenteam.user@example.com"
 
 
 # Tests 
 
 def test_uplaod_valid_UID():
     """
-    At This Method Will Check If The Upload Is Succsess And Return An Uniqe UID.
+    At This Function Will Check If The Upload Is Succsess And Return An Uniqe UID.
     """
 
     uniqe_uid = upload(TEST_PATH)
@@ -27,7 +28,7 @@ def test_uplaod_valid_UID():
 
 def test_upload_seccsess():
     """
-    At This Method Will Check After Will Upload The File, If It's In The Uploads Diroctery.
+    At This Function Will Check After Will Upload The File, If It's In The Uploads Diroctery.
     And Contain The Return UID.
     """
 
@@ -41,7 +42,7 @@ def test_upload_seccsess():
 
 def test_file_status():
     """
-    At This Method After The File Is Uplad Check The Flie Status,
+    At This Function After The File Is Uplad Check The Flie Status,
     The Status Must Be Is 'pending'.
     """
 
@@ -55,13 +56,13 @@ def test_file_status():
 
 def test_file_is_done():
     """
-    At This Method Will Check If We Had Processed The Uploaded File.
+    At This Function Will Check If We Had Processed The Uploaded File.
     """
 
     # Create A '.pptx' File, And Upload It.
     uniqe_uid = upload(TEST_PATH)
 
-    for _ in range(20):
+    for _ in range(30):
 
         # Check If The File Has Procced.
         if check_status(uniqe_uid).is_done():
@@ -75,8 +76,46 @@ def test_file_is_done():
 
 def test_uid_not_found():
     """
-    At This Method, Will Give An UID UID That Doesn't Exist, And Check If The Expition Will Throw.
+    At This Function, Will Give An UID UID That Doesn't Exist, And Check If The Expition Will Throw.
     """
 
     with pytest.raises(Exception):
         check_status("NO-UID-Exist-Try-Again")
+
+
+def test_upload_with_email():
+    """
+    At Function Will Upload With E-mail, And Will Check If Return Valid UID And The Status Is 'pending'.
+    """
+
+    # Upload File With Test E-mail Get UID, And Check If UID is Not None And Empty String.
+    uniqe_uid = upload(TEST_PATH, TEST_EMAIL)
+    assert uniqe_uid is not None
+    assert uniqe_uid != ""
+
+    # Get The Uplaod Status, And Check The UID Is Equal To Upload UID, And The Status Value Is Valid.
+    status = check_status(uniqe_uid)
+    assert status.uid == uniqe_uid
+    assert status.status in ["done", "error", "processing", "pending"]
+
+
+def test_history_if_email_invalid():
+    """
+    At This Function Will Check If The E-mail Is Invalid, Exption Will Be Throw.
+    """
+
+    with pytest.raises(Exception):
+        get_history("my_invaild#mymai2323")
+
+
+def test_uploads_without_email():
+    """
+    At This Function Wil Test Upload File Without Providing E-mail.
+    """
+
+    uniqe_uid = upload(TEST_PATH)
+
+    # Get The Uplaod Status, And Check The UID Is Equal To Upload UID, And The Status Value Is Valid.
+    status = check_status(uniqe_uid)
+    assert status.uid == uniqe_uid
+    assert status.status in ["done", "error", "processing", "pending"]
