@@ -4,25 +4,25 @@ from .Status import Status
 
 def send_http_requset(method, url, **kwargs):
     """
-    This Function Will Receives A 'Method' And URL and 'kwargs'.
-    And Send HTTP Request Depending On The 'Method' To The Server, And Return The Response In 'JSON' Format. 
+    This function will receives a 'Method' and URL and 'kwargs'.
+    And send HTTP request depending on the 'Method' to the server, and return the response in 'JSON' format.
     """
 
-    # Send A HTTP Request To The Server.
-    server_response = requests.request(method, url, **kwargs)
+    # Send a HTTP request to the server.
+    server_response = requests.request(method, url, timeout=30, **kwargs)
 
-    # Raise A Exception If The Server Return 404.
+    # Raise a exception if the server return 404.
     if server_response.status_code == 404:
         raise Exception("Error : UID Not Found.")
 
-    # Throw A Error If The Server Returned An Error Status Code, Otherwise Return The Server Response In A 'JSON' Format.
+    # Throw a error if the server returned an error status code, otherwise return the server response in a 'JSON' format.
     server_response.raise_for_status()
     return server_response.json()
 
 
 def build_the_email(email):
     """
-    This Function Will Receives E-mail, If The E-mail Is provided Return It In Dictionary, Otherwise Empty Dictionary.
+    This function will receives e-mail, if the e-mail is provided return it in dictionary, otherwise empty dictionary.
     """
 
     return {"email": email} if email else {}
@@ -30,41 +30,45 @@ def build_the_email(email):
 
 def get_history(email):
     """
-    This Function Will Receives E-mail And Will Return All The User Uploads By His E-mail.
+    This function will receives e-mail and will return all the user uploads by his e-mail.
     """
 
     if email is None:
         raise Exception("Email Is Requisite")
 
-    response = send_http_requset("GET", "http://localhost:5000/history", params={"email": email})
+    response = send_http_requset(
+        "GET", "http://localhost:5000/history", params={"email": email}
+    )
     return response
 
 
 def upload(file_path, email=None):
     """
-    This Method Will Receives A File Path, And Upload It To The Server.
+    This method will receives a file path, and upload it to the server.
     """
 
-    # Open The File In Binary Mode.
+    # Open the file in binary mode.
     with open(file_path, "rb") as f:
-        # Prepare The Files Dictionary For The Request.
+        # Prepare the files dictionary for the request.
         files = {"file": f}
         data = build_the_email(email)
 
-        # Send The File To The Server With 'send_http_request' Method, And Return The UID From The Response.
-        response = send_http_requset("POST", "http://localhost:5000/upload", files=files, data=data)
+        # Send the file to the server with 'send_http_request' method, and return the UID from the response.
+        response = send_http_requset(
+            "POST", "http://localhost:5000/upload", files=files, data=data
+        )
         return response["uid"]
 
 
 def check_status(uid=None, file_name=None, email=None):
     """
-    At This Method Will Receives A Uid And Will Sends The Appropriate HTTP Request To The Web App.
-    If It's Success Create A 'Status' Object And Return It, Otherwise Raises An Exception. 
+    At this method will receives a Uid and will sends the appropriate HTTP request to the web app.
+    If it's success create a 'Status' object and return it, otherwise raises an exception.
     """
 
     paramters = {}
 
-    # Add The Parameters To The Dictionary Based On The Input. 
+    # Add the parameters to the dictionary based on the input.
     if uid is not None:
         paramters["uid"] = uid
 
@@ -75,8 +79,8 @@ def check_status(uid=None, file_name=None, email=None):
     else:
         raise Exception("Error, Invalid Parameters, Please Provide Them.")
 
-    # Send A 'GET' Request To The Server With The Unique UID.
+    # Send a 'GET' request to the server with the unique UID.
     data = send_http_requset("GET", "http://localhost:5000/status", params=paramters)
 
-    # Otherwise Return A 'Status' Object That Contains The Sever Response.
+    # Otherwise return a 'Status' object that contains the sever response.
     return Status(data)

@@ -5,25 +5,29 @@ import os
 
 class DataBase:
     """
-    At This Class Will Manage The Connect To The Data Base, And Session Create To Work With The Data Base.
+    Manages the database connection and SQLAlchemy session creation.
     """
 
     def __init__(self, db_name="Explainer.db"):
         """
-        Constructor That Initialize The Data Base Name, And Crete SQLAlchemy Engine, Base Class, And Session Factory To Git Access To The Data Base.
+        Initializes the database path, SQLAlchemy engine,
+        declarative base, and session factory.
         """
         self.__database_name = db_name
         self.__database_path = self.generate_db_path()
 
-        # Set Up The SQLAlchemy Engine, Base Class, And Session Factory To Work With The Data Base.
-        self.engine = create_engine(f'sqlite:///{self.__database_path}', echo=False, future=True)
+        # Set up the SQLAlchemy engine, base class, and session factory to work with the data base.
+        self.engine = create_engine(
+            f"sqlite:///{self.__database_path}", echo=False, future=True
+        )
         self.Base = declarative_base()
-        self.SessionLocal = sessionmaker(bind=self.engine, autoflush=False, autocommit=False, future=True)
+        self.SessionLocal = sessionmaker(
+            bind=self.engine, autoflush=False, autocommit=False, future=True
+        )
 
-    
     def generate_db_path(self):
         """
-        At This Method Will Extract The Current File Directory And Will Create Data Base Full Path And Return It.
+        Generates and returns the absolute path to the database file.
         """
 
         dir_path = os.path.dirname(os.path.abspath(__file__))
@@ -31,13 +35,12 @@ class DataBase:
 
         return database_path
 
-    
     def create_all_tables(self):
         """
-        Create All The Tables At The Data Base With ORM Models.
+        Creates all database tables defined by the ORM models.
         """
 
         self.Base.metadata.create_all(bind=self.engine)
-        
-        
+
+
 db = DataBase()

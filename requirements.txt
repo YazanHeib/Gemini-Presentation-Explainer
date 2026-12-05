@@ -1,0 +1,8 @@
+Flask
+google-genai
+python-pptx
+SQLAlchemy
+python-dotenv
+pytest
+requests
+email-validator

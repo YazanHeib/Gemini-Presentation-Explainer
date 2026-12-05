@@ -10,44 +10,48 @@ OUTPUTS_DIR = "outputs"
 
 class Upload(db.Base):
     """
-    This Class Performance Uploaded File With Metadata With Processing  To The Explainer. 
+    Represents an uploaded presentation and its processing metadata.
     """
 
     __tablename__ = "uploads"
 
-    # Create An (id, uid, file_name, upload_time, finish_time, status, user_id, error_message) Column's For Each Upload.
-    id: Mapped[int] = mapped_column("File_ID", Integer, primary_key=True, autoincrement=True)
+    # Define the database columns for each uploaded presentation.
+    id: Mapped[int] = mapped_column(
+        "File_ID", Integer, primary_key=True, autoincrement=True
+    )
     uid: Mapped[str] = mapped_column("File_UID", String, unique=True, nullable=False)
     file_name: Mapped[str] = mapped_column("File_Name", String, nullable=False)
-    upload_time: Mapped[datetime.datetime] = mapped_column("Uploaded_File_Time", DateTime,
-                                                           default=datetime.datetime.utcnow, nullable=False)
-    finish_time: Mapped[datetime.datetime] = mapped_column("Finsh_Proccing_Time", DateTime, nullable=True)
+    upload_time: Mapped[datetime.datetime] = mapped_column(
+        "Uploaded_File_Time", DateTime, default=datetime.datetime.utcnow, nullable=False
+    )
+    finish_time: Mapped[datetime.datetime] = mapped_column(
+        "Finsh_Proccing_Time", DateTime, nullable=True
+    )
     status: Mapped[str] = mapped_column("File_Status", String, nullable=False)
-    user_id: Mapped[int] = mapped_column("User_ID", Integer, ForeignKey("users.User_ID"), nullable=True)
+    user_id: Mapped[int] = mapped_column(
+        "User_ID", Integer, ForeignKey("users.User_ID"), nullable=True
+    )
     error_message: Mapped[str] = mapped_column("Error_Message", String, nullable=True)
 
-    # Create A Relationship To The User Table.
+    # Define the relationship with the User model.
     user = relationship("User", back_populates="uploads")
 
-    
     def __repr__(self):
         """
-        This Method Will Return String Represents Upload By His Id, UID, File Name And Status.
+        Returns a string representation of the upload.
         """
-        return f'<Upload (Id={self.id}, UID={self.uid}, File_Name={self.file_name}, Status={self.status})>'
+        return f"<Upload (Id={self.id}, UID={self.uid}, File_Name={self.file_name}, Status={self.status})>"
 
-    
     @property
     def upload_file_path(self):
         """
-        Get The Full Path Of The Uploaded File.
+        Returns the path to the uploaded presentation file.
         """
-        return os.path.join(UPLOADS_DIR, f'{self.uid}.pptx')
+        return os.path.join(UPLOADS_DIR, f"{self.uid}.pptx")
 
-    
     @property
     def output_file_path(self):
         """
-        Get The Path Of The Output File.
+        Returns the path to the generated JSON output file.
         """
-        return os.path.join(OUTPUTS_DIR, f'{self.uid}.json')
+        return os.path.join(OUTPUTS_DIR, f"{self.uid}.json")

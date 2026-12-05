@@ -5,23 +5,26 @@ from .database import db
 
 class User(db.Base):
     """
-    This Class Performance User That Upload Files To The Explainer. 
+    Represents a user who uploads files to the Explainer.
     """
 
-    # Set The Data Base Table Name.
+    # Define the database table name.
     __tablename__ = "users"
 
-    # Create A Id And Email Column's For Each User.
-    id: Mapped[int] = mapped_column("User_ID", Integer, primary_key=True, autoincrement=True)
+    # Define the ID and email columns for each user.
+    id: Mapped[int] = mapped_column(
+        "User_ID", Integer, primary_key=True, autoincrement=True
+    )
     email: Mapped[str] = mapped_column("email", String, unique=True, nullable=False)
 
-    # Create A Relationship Between Uploads And Users Tables, That If User Deleted His Uploads Will Be Deleted.
-    uploads = relationship("Upload", back_populates="user", cascade="all, delete-orphan")
+    # Define the relationship with uploads and delete them when the user is deleted.
+    uploads = relationship(
+        "Upload", back_populates="user", cascade="all, delete-orphan"
+    )
 
-    
     def __repr__(self):
         """
-        This Method Will Return String Represents User By His E-mail And Id.
+        Returns a string representation of the user.
         """
 
-        return f'<User (Id={self.id}, E-mail={self.email})>'
+        return f"<User (Id={self.id}, E-mail={self.email})>"

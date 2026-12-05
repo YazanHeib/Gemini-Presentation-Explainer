@@ -3,12 +3,12 @@ import requests
 
 class Status:
     """
-    This Class Will Represents That Presentation Status.
+    This class will represents that presentation status.
     """
 
     def __init__(self, data):
         """
-        Constructor That Initializes a Status object.
+        Constructor that initializes a Status object.
         """
         self.uid = data.get("uid")
         self.filename = data.get("filename")
@@ -19,10 +19,9 @@ class Status:
         self.timestamp = data.get("timestamp")
         self.explanation = data.get("explanation")
 
-    
     def is_done(self):
         """
-        At This Method Will Return True If The 'status' is Done, Otherwise Return False.
+        At this method will return True if the 'status' is done, otherwise return False.
         """
         if self.status == "done":
             return True

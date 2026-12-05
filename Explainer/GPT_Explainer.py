@@ -1,124 +1,169 @@
-from pptx import Presentation
 import json
 import asyncio
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 
 
 class gptExplainer:
     """
-    At This Class Will Receives A Presentation Slides, And Will Send Each To Gemini To Get Explanation. 
-    And Save All The Responses In JSON File.
+    At this class will receives a presentation slides, and will send each to Gemini to get explanation.
+    And save all the responses in JSON file.
     """
 
     def __init__(self, api_key, file_name):
         """
-        Constructor That Gets A Gemini Api Key, And Initialize It, And Initialize A Semaphore To Allow 3 Request We Can Send in 1 Minute.
-        Also, Will Initialize Empty Dictionary To Save The Output, To Write In 'JSON' Format, And List To Save The Gemini Comments.
+        Initializes the Gemini API key, output file path, and semaphore
+        to limit concurrent requests to three.
+        Also initializes a dictionary for the JSON output and a list
+        for storing slide explanation tasks.
         """
         self.__api_key = api_key
         self.__file_name = file_name
         self.__semaphore = asyncio.Semaphore(3)
-        self.__outpur_dict = {}
+        self.__request_lock = asyncio.Lock()
+        self._last_request_time = 0.0
+        self.__output_dict = {}
         self.__presentation_explanation = []
 
-    
     def write_output_to_json(self, file_name, output):
         """
-        This Method Will Receives File Name, And The Slide Explanation In 'JSON' Format.
-        First Will Open The File, And Write It To The Output File In Json Format, And Close The File.
+        This method will receives file name, and the slide explanation in 'JSON' format.
+        First will open the file, and write it to the output file in Json format, and close the file.
         """
 
         try:
             with open(file_name, "w") as output_json_file:
 
-                # Write The Output With 'dump()' Method, 'dump()' Will Will Conversions The Dictionary To Json String.
+                # Write the output with 'dump()' method, 'dump()' will will conversions the dictionary to Json string.
                 json.dump(output, output_json_file, indent=5)
 
-        except:
-            raise FileExistsError("Error : Can't Exists The File, Please Try Again.")
+        except Exception as ex:
+            raise RuntimeError(
+                f"Error: Couldn't write the output to {file_name}"
+            ) from ex
 
-    
     def get_chat_propmt(self, slide_text):
         """
-        This Method Will Receives A Text That Extract From Slide In The Presentation.
-        Will Return A Prompt That We Can Send To Gemini To Explain The Text. 
+        This method will receives a text that extract from slide in the presentation.
+        Will return a prompt that we can send to Gemini to explain the text.
         """
 
-        prompt = f'This text is from presentation slide:\n {slide_text}\nPlease explain it in English, clearly and simply.'
+        prompt = f"This text is from presentation slide:\n {slide_text}\nPlease explain it in English, clearly and simply."
         return prompt
 
-    
-    def call_gemini_get_response(self, slide_text, gpt_model):
+    def check_response_text(self, response):
         """
-        This Method Will Send A Slide To Gemini To Get An Explanation About.
+        Check if the geimni response is not empty or None.
+        """
+        if not response.text or not response.text.strip():
+            raise RuntimeError("Gemini returned an empty response.")
+
+    async def call_gemini_get_response(self, slide_text, gpt_model, time_out):
+        """
+        This method will send a slide to Gemini to get an explanation about.
         """
 
-        # Create A Gemini Object With Model 'gemini-2.0-flash'.
-        model = genai.GenerativeModel("gemini-2.0-flash")
-        return model.generate_content(slide_text).text
+        # Create a Gemini object with model gpt_model.
+        async with genai.Client(api_key=self.__api_key).aio as client:
+            response = await client.models.generate_content(
+                model=gpt_model,
+                contents=slide_text,
+                config=types.GenerateContentConfig(
+                    http_options=types.HttpOptions(timeout=int(time_out * 1000))
+                ),
+            )
 
-    
+        self.check_response_text(response)
+        return response.text
+
     async def get_pgt_slide_explain(self, slide_text, slide_index, gpt_model, time_out):
         """
-        This Method Will Receives A Slide Text And His Index, And The Limit 
-        Time GeminiT Requests Will Be Sent Simultaneously, And Return The Explanation Of This Slide.
+        This method will receives a slide text and his index, and the limit
+        time GeminiT requests will be sent simultaneously, and return the explanation of this slide.
         """
 
-        # Limit The Gemini Requests Will Be Sent Simultaneously To 3.
+        if not slide_text.strip():
+            return None
+
+        # Limit the Gemini requests will be sent simultaneously to 3.
         async with self.__semaphore:
 
             try:
-                # Limit The Time Of 3 Gemini Requests Will Be sent Simultaneously To One Minute.
+                await self.wait_for_request_slot()
 
-                # Set Up The Api Key.
-                genai.configure(api_key=self.__api_key)
-                loop = asyncio.get_event_loop()
-
-                # Getting The Prompt Of The Slide To Send It To Gemini.
+                # Getting the prompt of the slide to send it to Gemini.
                 prompt = self.get_chat_propmt(slide_text)
 
-                # Run The Gemini Request. 
+                # Run the Gemini request.
                 response = await asyncio.wait_for(
-                    loop.run_in_executor(None, lambda: self.call_gemini_get_response(prompt, gpt_model)),
-                    timeout=time_out
+                    self.call_gemini_get_response(prompt, gpt_model, time_out),
+                    timeout=time_out,
                 )
-
                 return response
 
-            # Exception Un Case Of Failure, Ands Return An Error Message.      
+            # Exception un case of failure, ands raise an exception with an error message.
             except Exception as ex:
                 # print(f"[DEBUG] Slide {slide_index + 1} failed:", ex)
-                return f'Error : Slide {slide_index + 1} Can\'t Be Processed'
+                raise RuntimeError(
+                    f"Error: Slide {slide_index + 1} couldn't be processed. Reason: {str(ex)}"
+                ) from ex
 
-    
+    async def wait_for_request_slot(self):
+        """
+        Ensure a 5-second interval between Gemini requests.
+        """
+
+        async with self.__request_lock:
+            loop = asyncio.get_running_loop()
+
+            # Calculate the elapsed time since the last request.
+            elapsed_time = loop.time() - self._last_request_time
+
+            # Wait until 5 seconds have passed.
+            await asyncio.sleep(max(0, 5 - elapsed_time))
+
+            self._last_request_time = loop.time()
+
     def get_all_slide_respones(self, presentation_slides):
         """
-        This Method Will Get The Presentation Slides In A List, And Also Will Get The Gemini Model Will Use.
-        And Will Generates An Explanation For Each Slide, And Save Into 'presentation_explanation' List.
+        This method will get the presentation slides in a list, and also will get the Gemini model will use.
+        And will generates an explanation for each slide, and save into 'presentation_explanation' list.
         """
 
-        # For Each Slide Text In The Presentation.
+        # Clear the list before adding new tasks
+        self.__presentation_explanation = []
+
+        # For each slide text in the presentation.
         for i, slide in enumerate(presentation_slides):
-            # Send Each Slide To 'get_gpt_slide_explain' To Fet Explanation About, And Save The Explanation To list.
-            task = self.get_pgt_slide_explain(slide, i, "gemini-2.0-flash", 60)
+            # Send each slide to 'get_gpt_slide_explain' to fet explanation about, and save the explanation to list.
+            task = self.get_pgt_slide_explain(slide, i, "gemini-3.1-flash-lite", 120)
             self.__presentation_explanation.append(task)
 
-    
     async def handle_presentation(self, presentation_slides):
         """
-        At This Method Will Send All The Presentation Slides To Get Explanation About, And Waits For All Gemini Responses. 
-        In The End Will Write The Gemini Explanation To 'JSON' File.
+        At this method will send all the presentation slides to get explanation about, and waits for all Gemini responses.
+        In the end will write the Gemini explanation to 'JSON' file.
         """
 
-        # Send All The Presentation Slides To Get Explanation For Each Slide.
+        # Clear the output dictionary before processing new slides
+        self.__output_dict = {}
+
+        # Send all the presentation slides to get explanation for each slide.
         self.get_all_slide_respones(presentation_slides)
 
-        # Run All The Concurrent Asynchronous Tasks, And Return The Results.
-        final_result = await asyncio.gather(*self.__presentation_explanation)
+        # Run all the concurrent asynchronous tasks, and return the results.
+        async with asyncio.TaskGroup() as task_group:
+            tasks = [
+                task_group.create_task(coro) for coro in self.__presentation_explanation
+            ]
+
+        final_result = [task.result() for task in tasks]
 
         for i, explanation in enumerate(final_result):
-            # Save The Slide Explanation In The Dictionary.
-            self.__outpur_dict[f'Slide Number: {i + 1}'] = {"Gemini Explanation: ": explanation}
+            # Save the slide explanation in the dictionary.
+            self.__output_dict[f"Slide Number: {i + 1}"] = {
+                "Gemini Explanation: ": explanation
+            }
 
-            # Write The Final Output To Json File.
-        self.write_output_to_json(self.__file_name, self.__outpur_dict)
+            # Write the final output to Json file.
+        self.write_output_to_json(self.__file_name, self.__output_dict)

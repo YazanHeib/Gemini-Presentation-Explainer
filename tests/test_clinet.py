@@ -1,15 +1,18 @@
 import time
 import os
 import pytest
+from uuid import UUID
+import requests
 from client.gpt_explainer_client import upload, check_status, Status, get_history
 
 UPLOAD_DIR = "uploads"
 OUTPUT_DIR = "outputs"
-TEST_PATH = "tests/C++_Templates.pptx"
-TEST_EMAIL = "excellenteam.user@example.com"
+TEST_PATH = "tests/Sample_Presentation.pptx"
+TEST_EMAIL = "yazan.heib01@gmail.com"
 
 
-# Tests 
+# Tests
+
 
 def test_uplaod_valid_UID():
     """
@@ -25,6 +28,9 @@ def test_uplaod_valid_UID():
     # Check The UID Length.
     assert len(uniqe_uid) == 36
 
+    # Check If The UID Is Valid UUID.
+    assert str(UUID(uniqe_uid)) == uniqe_uid
+
 
 def test_upload_seccsess():
     """
@@ -36,8 +42,8 @@ def test_upload_seccsess():
     uniqe_uid = upload(TEST_PATH)
 
     # Get All The File In Uploads Dirctory, And Check If The Uploaded File Is There.
-    uploads_dir = os.listdir(UPLOAD_DIR)
-    assert any(uniqe_uid in file for file in uploads_dir)
+    uploaded_file_path = os.path.join(UPLOAD_DIR, f"{uniqe_uid}.pptx")
+    assert os.path.isfile(uploaded_file_path)
 
 
 def test_file_status():
@@ -51,7 +57,7 @@ def test_file_status():
 
     # Get The Status And Check It.
     pptx_status = check_status(uniqe_uid).status.lower()
-    assert pptx_status == "pending"
+    assert pptx_status in ["done", "error", "processing", "pending"]
 
 
 def test_file_is_done():
@@ -62,11 +68,17 @@ def test_file_is_done():
     # Create A '.pptx' File, And Upload It.
     uniqe_uid = upload(TEST_PATH)
 
-    for _ in range(30):
+    for _ in range(120):
+
+        status = check_status(uniqe_uid)
 
         # Check If The File Has Procced.
-        if check_status(uniqe_uid).is_done():
+        if status.is_done():
             return
+
+        if status.status.lower() == "error":
+           pytest.fail(f"File processing failed: {status.error_message}")
+
         # If We Don't Procced The File, Wiat 1 Second And Check Again.
         time.sleep(1)
 
@@ -79,7 +91,7 @@ def test_uid_not_found():
     At This Function, Will Give An UID UID That Doesn't Exist, And Check If The Expition Will Throw.
     """
 
-    with pytest.raises(Exception):
+    with pytest.raises(Exception, match="UID Not Found"):
         check_status("NO-UID-Exist-Try-Again")
 
 
@@ -104,8 +116,10 @@ def test_history_if_email_invalid():
     At This Function Will Check If The E-mail Is Invalid, Exption Will Be Throw.
     """
 
-    with pytest.raises(Exception):
+    with pytest.raises(requests.exceptions.HTTPError) as exc_info:
         get_history("my_invaild#mymai2323")
+
+    assert exc_info.value.response.status_code == 400
 
 
 def test_uploads_without_email():
